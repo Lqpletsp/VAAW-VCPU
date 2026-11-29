@@ -1,5 +1,6 @@
 #include <iostream>
 #include <string>
+#include "lexer/tokenizer.hpp"
 int main(int argc, char *argv[]){
     if (argc != 2){
        std::cout << "invalid execution format\n";
@@ -7,4 +8,6 @@ int main(int argc, char *argv[]){
        return 1;
     }
     std::string file_name(argv[1]);
+    tokenize_code(file_name);
+
 }

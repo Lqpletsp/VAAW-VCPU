@@ -30,7 +30,8 @@ enum shared_idt : uint8_t {
 enum isa : uint8_t {
   end,
   set_32b,
-  cipr,
+  jmp,
+  jrmp,
   add_s,
   add_u,
   min_s,

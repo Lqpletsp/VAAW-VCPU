@@ -583,10 +583,11 @@ void set_32b_inst() {
   }
   }
 }
-static void (*isa_methods[15])(void) = {
-    end_inst,   set_32b_inst, cipr_inst,  add_s_inst, add_u_inst,
-    min_s_inst, min_u_inst,   mlt_s_inst, mlt_u_inst, div_s_inst,
-    div_u_inst, and_inst,     or_inst,    xor_inst,   not_inst};
+static void (*isa_methods[16])(void) = {
+    end_inst,   set_32b_inst, cipr_inst,  relative_cipr_inst,
+    add_s_inst, add_u_inst,   min_s_inst, min_u_inst,
+    mlt_s_inst, mlt_u_inst,   div_s_inst, div_u_inst,
+    and_inst,   or_inst,      xor_inst,   not_inst};
 static uint8_t isa_size = sizeof(isa_methods) / sizeof(isa_methods[0]);
 
 void sys_loop() {

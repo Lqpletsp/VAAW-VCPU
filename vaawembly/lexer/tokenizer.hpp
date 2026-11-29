@@ -1,6 +1,2 @@
 #include <string>
-#include "fstream"
-struct file_extract_t{
-    std::string error_message;
-    bool status;
-};
+bool tokenize_code(std::string &code_address);
