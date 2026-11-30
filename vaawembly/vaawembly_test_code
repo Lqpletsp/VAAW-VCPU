@@ -1,0 +1,4 @@
+.data variable1 10
+.data random_tetx .ascii "hello\n"
+
+set variable1 preg0

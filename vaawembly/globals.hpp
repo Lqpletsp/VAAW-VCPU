@@ -1,13 +1,17 @@
+#include <unordered_map>
 #include <vector>
 #include <stdint.h>
+#include <string>
 enum class token_types {
   constant,
   identifier,
+  processor_directive,
   instruction,
+  address,
   reg, // register
   invalid,
 };
-enum class register_types : uint8_t{
+enum class register_types{
   preg0,
   preg1,
   preg2,
@@ -18,7 +22,10 @@ enum class register_types : uint8_t{
   preg7,
   preg8,
 };
-enum class isa_copy : uint8_t{
+enum class directives{
+  data_directive,
+};
+enum class isa_copy{
   end,
   set_32b,
   jmp,
@@ -42,9 +49,12 @@ struct token_md { // token_md -> token metadata
   union{
     register_types register_type;
     isa_copy instruction;
-    uint8_t null_store;
+    size_t value_table_index;
+    directives directive;
   } sub_type;
 };
 extern std::vector<int> constant_table;
+extern std::unordered_map<int, std::vector<int>> variable_table;
 extern std::vector<token_md> immediate_representation;
+extern std::vector<std::vector<std::string>> tokenized_code;
 extern std::vector<uint8_t> compiled_machine_code;

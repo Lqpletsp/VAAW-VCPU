@@ -36,6 +36,9 @@ std::unordered_map<std::string, isa_copy> str_inst_map = {
     {"xor", isa_copy::logic_xor},
     {"not", isa_copy::logic_not},
 };
+std::unordered_map<std::string, directives> str_dir_map = {
+  {".data", directives::data_directive},
+};
 std::unordered_map<std::string, register_types> str_reg_map = {
     {"preg0", register_types::preg0},
     {"preg1", register_types::preg1},
@@ -47,13 +50,14 @@ std::unordered_map<std::string, register_types> str_reg_map = {
     {"preg7", register_types::preg7},
     {"preg8", register_types::preg8},
 };
-static bool handle_code_lines(std::string &line, int line_index) {
-// treats every token with first index of character as an identifier
-  auto determine_token_type = [&](std::string str) {
+static auto determine_token_type(std::string str){
     if (str.size() == 0)
       return token_types::invalid;
     auto str_inst_map_data = str_inst_map.find(str);
-    if (str_inst_map_data == str_inst_map.end()) {
+    if (str.front() == '.'){
+      return token_types::processor_directive;
+    }
+    else if (str_inst_map_data == str_inst_map.end()) {
       auto str_reg_map_data = str_reg_map.find(str);
       if (str_reg_map_data == str_reg_map.end()){
         // constant
@@ -67,7 +71,9 @@ static bool handle_code_lines(std::string &line, int line_index) {
       return token_types::reg;
     }
     return token_types::instruction;
-  };
+}
+static bool handle_code_lines(std::string &line, int line_index) {
+// treats every token with first index of character as an identifier
   std::string token;
   int column_index = 0;
   token_md ir_token;
@@ -85,7 +91,8 @@ static bool handle_code_lines(std::string &line, int line_index) {
       switch(current_token_type){
         case token_types::constant:
         case token_types::identifier:
-          ir_token.sub_type.null_store = 0;
+          // must store the data inside constant_table
+          ir_token.sub_type.value_table_index = constant_table.size() - 1;
           break;
         case token_types::instruction:{
           auto instruction = str_inst_map.find(token);
@@ -105,8 +112,17 @@ static bool handle_code_lines(std::string &line, int line_index) {
           ir_token.sub_type.register_type = reg_value->second;
           break;
         }
+        case token_types::processor_directive:{
+          auto dir_value = str_dir_map.find(token);
+          if (dir_value == str_dir_map.end()){
+            std::cerr << "CRASH: validated token happened to be invalid\n";
+            return false;
+          }
+          ir_token.sub_type.directive = dir_value->second;
+          break;
+        }
         case token_types::invalid:
-          std::cerr << "CRASH: invalid toekn breakthrough\n";
+          std::cerr << "CRASH: invalid token breakthrough\n";
           return false;
       }
       immediate_representation.push_back(ir_token);
@@ -117,9 +133,49 @@ static bool handle_code_lines(std::string &line, int line_index) {
   }
   return true;
 }
-bool tokenize_code(std::string &code_address) {
+bool lexer(std::string &code_address) {
   extract_text_from_file(code_address);
   for (size_t mc_i = 0; mc_i < main_code.size(); ++mc_i) {
+    std::string current_line = main_code.at(mc_i);
+    std::vector<std::string> tokenized_line;
+    std::string token;
+    int latest_ram_access = 0;
+    bool ram_access = false;
+    for (size_t l_i = 0; l_i < current_line.size(); ++l_i){
+      char ch = current_line.at(l_i);
+      if (ch == ' '){
+        if (latest_ram_access - l_i > 1){
+          std::cerr << "invalid series of arguments\n";
+          return false;
+        }
+        if (!token.empty()){
+          tokenized_line.push_back(token);
+          token.clear();
+        }
+      } else if (ch == '['){
+        if (ram_access){
+          std::cerr << "nested ram access violates the simplicity\n";
+          return false;
+        }
+        ram_access = true;
+        latest_ram_access = l_i;
+        if (!token.empty()) {
+          tokenized_line.push_back(token);
+          tokenized_line.push_back("[");
+          token.clear();
+        }
+      } else if(ch == ']'){
+        if (!ram_access){
+          std::cerr << "invalid token given\n";
+          return false;
+        }
+        tokenized_line.push_back("]");
+        ram_access = false;
+      }
+      else {
+        token += ch;
+      }
+    }
     bool status = handle_code_lines(main_code.at(mc_i),mc_i + 1);
     if (!status) return false;
   }
