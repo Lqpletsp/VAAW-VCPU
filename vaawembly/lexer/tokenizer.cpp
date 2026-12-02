@@ -7,7 +7,7 @@
 static std::vector<std::string> main_code;
 std::vector<std::vector<std::string>> tokenized_code;
 std::vector<int> constant_table;
-std::vector<token_md> immediate_representation;
+std::vector<std::vector<token_md>> immediate_representation;
 
 static bool extract_text_from_file(std::string &code_file) {
   std::ifstream InFile(code_file);
@@ -17,6 +17,10 @@ static bool extract_text_from_file(std::string &code_file) {
   }
   std::string line;
   while (std::getline(InFile, line)) {
+    if (line.empty())
+      break;
+    if (line.front() == ';')
+      break;
     main_code.push_back(line);
   }
   return true;
@@ -113,23 +117,17 @@ static bool create_immediate_representation() {
     return token_types::instruction;
   };
 
-  auto print_error_details = [](int line_num, int col_num,
-                                std::string err_msg) {
-    std::cout << "ERR[" << "line:" << line_num << "|col:" << col_num
-              << "]:" << err_msg << std::endl;
-  };
-
   auto handle_code_lines = [&](std::vector<std::string> &line,
                                int line_number) {
     size_t l_i = 0, constant_table_i;
     bool ram_access = false;
+    std::vector<token_md> ir_line;
     while (l_i < line.size()) {
       token_md current_token;
       std::string token = line.at(l_i);
       if (token == "[") {
         ram_access = true;
         size_t temp_l_i = l_i;
-        current_token.main_type = token_types::address;
         if (line.size() - 1 > temp_l_i + 2) {
           print_error_details(line_number, l_i,
                               "incomplete ram access attempt");
@@ -137,8 +135,9 @@ static bool create_immediate_representation() {
         }
         ++temp_l_i;
         std::string ram_access_token = line.at(temp_l_i);
-        auto ram_acces_token_type = determine_token_type(ram_access_token);
-        if (ram_acces_token_type != token_types::reg) {
+        auto ram_access_token_type = determine_token_type(ram_access_token);
+        if (ram_access_token_type != token_types::reg &&
+            ram_access_token_type != token_types::constant) {
           print_error_details(line_number, l_i,
                               "invalid token type used for the ram access");
           return false;
@@ -151,8 +150,18 @@ static bool create_immediate_representation() {
         }
         current_token.line = line_number;
         current_token.column = temp_l_i;
-        current_token.sub_type.register_type = str_reg_map.at(ram_access_token);
-        immediate_representation.push_back(current_token);
+        if (ram_access_token_type == token_types::reg) {
+          current_token.main_type = token_types::address_reg;
+          current_token.sub_type.register_type =
+              str_reg_map.at(ram_access_token);
+        } else if (ram_access_token_type == token_types::address_const) {
+          // must store the constant value in constant_table
+          ram_access_token.push_back(std::stoi(ram_access_token));
+          current_token.main_type = token_types::constant;
+          current_token.sub_type.constant_table_index =
+              constant_table.size() - 1;
+        }
+        ir_line.push_back(current_token);
         l_i = temp_l_i;
       }
       auto type = determine_token_type(token);
@@ -188,6 +197,7 @@ static bool create_immediate_representation() {
       current_token.main_type = type;
       ++l_i;
     }
+    immediate_representation.push_back(ir_line);
     return true;
   };
 
@@ -202,6 +212,8 @@ static bool create_immediate_representation() {
 static bool lexer(std::string &code_address) {
   extract_text_from_file(code_address);
   if (!tokenizer())
+    return false;
+  if (!create_immediate_representation())
     return false;
   return true;
 }

@@ -1,4 +1,3 @@
-.data variable1 10
-.data random_tetx .ascii "hello\n"
-
-set variable1 preg0
+set 10 greg0
+set greg0 greg1
+add greg0 greg1

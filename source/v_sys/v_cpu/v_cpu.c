@@ -405,6 +405,9 @@ void push_data_in_stack(uint32_t data) {
   ++stack_ptr;
   c_vm->v_cpu.stack_pointer_register = stack_ptr;
 }
+void handle_argc_arg() {
+  // handles <arg code> <arg>
+}
 void ret_inst() {
   // ret command pops 32 bits from the stack
   uint32_t new_ipr = pop_and_get_data_in_stack();
@@ -507,7 +510,6 @@ void set_32b_inst() {
   // source code 1 is p_regs
   // source code 2 is constant value
   // set32_b <address> <address> is an invalid instruction
-  printf("debug\n");
   code_8b = get_8b_uint();
   uint32_t data;
   uint8_t ram_operation = 0;
@@ -534,7 +536,6 @@ void set_32b_inst() {
     }
   }
   case 2:
-    printf("case 2\n");
     if (c_vm->v_cpu.f_regu[0])
       return;
     data = get_32b_uint();
@@ -544,7 +545,6 @@ void set_32b_inst() {
   }
   // pointing at <destination code>
   code_8b = get_8b_uint();
-  printf("code: %u\n", code_8b);
   if (c_vm->v_cpu.f_regu[0])
     return;
   switch (code_8b) {
