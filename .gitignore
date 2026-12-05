@@ -1,7 +1,8 @@
 build/
-bin/ 
+bin/
 CMakeFiles/
-CMakeCache.txt 
+CMakeCache.txt
 cmake_install.cmake
 Makefile
 compile_commands.json
+vaawembly/build/

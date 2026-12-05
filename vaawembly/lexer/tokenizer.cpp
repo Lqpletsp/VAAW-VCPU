@@ -9,6 +9,13 @@ std::vector<std::vector<std::string>> tokenized_code;
 std::vector<int> constant_table;
 std::vector<std::vector<token_md>> immediate_representation;
 
+void debug_function_tokenizer() {
+  for (auto &line : tokenized_code) {
+    for (auto &token : line) {
+      std::cout << token << ' ';
+    }
+  }
+}
 static bool extract_text_from_file(std::string &code_file) {
   std::ifstream InFile(code_file);
   if (!InFile.is_open()) {
@@ -18,9 +25,9 @@ static bool extract_text_from_file(std::string &code_file) {
   std::string line;
   while (std::getline(InFile, line)) {
     if (line.empty())
-      break;
+      continue;
     if (line.front() == ';')
-      break;
+      continue;
     main_code.push_back(line);
   }
   return true;
@@ -50,6 +57,8 @@ std::unordered_map<std::string, register_types> str_reg_map = {
 };
 
 static bool tokenizer() {
+  std::cout << "tokenizer\n";
+  std::cout << main_code.size() << std::endl;
   for (size_t mc_i = 0; mc_i < main_code.size(); ++mc_i) {
     std::string current_line = main_code.at(mc_i);
     std::vector<std::string> tokenized_line;
@@ -90,11 +99,24 @@ static bool tokenizer() {
         token += ch;
       }
     }
+    if (!token.empty())
+      tokenized_line.push_back(token);
+    token.clear();
+    if (!tokenized_line.empty())
+      tokenized_code.push_back(tokenized_line);
+    tokenized_line.clear();
   }
   return true;
 }
+void debug_ir() {
+  for (const auto &line : immediate_representation) {
+    for (const auto &token : line) {
+      std::cout << (int)token.main_type << ' '
+                << (int)token.sub_type.instruction << std::endl;
+    }
+  }
+}
 static bool create_immediate_representation() {
-
   auto determine_token_type = [](std::string str) {
     if (str.size() == 0)
       return token_types::invalid;
@@ -169,8 +191,12 @@ static bool create_immediate_representation() {
         print_error_details(line_number, l_i, "invalid token given");
         return false;
       }
-      if ((l_i == 0 && type != token_types::instruction) ||
-          (l_i > 0 && type != token_types::instruction)) {
+      if ((l_i == 0 && type != token_types::instruction)) {
+        print_error_details(line_number, l_i,
+                            "instruction must be the first token of a line");
+        return false;
+      }
+      if ((l_i > 0 && type == token_types::instruction)) {
         print_error_details(line_number, l_i,
                             "instruction must be the first token of a line");
         return false;
@@ -195,6 +221,7 @@ static bool create_immediate_representation() {
       current_token.line = line_number;
       current_token.column = l_i;
       current_token.main_type = type;
+      ir_line.push_back(current_token);
       ++l_i;
     }
     immediate_representation.push_back(ir_line);
@@ -203,14 +230,16 @@ static bool create_immediate_representation() {
 
   size_t line_num = 0;
   for (auto tokenized_line : tokenized_code) {
-    handle_code_lines(tokenized_line, line_num + 1);
+    if (!handle_code_lines(tokenized_line, line_num + 1))
+      return false;
     ++line_num;
   }
   return true;
 }
 
-static bool lexer(std::string &code_address) {
-  extract_text_from_file(code_address);
+bool lexer(std::string &code_address) {
+  if (!extract_text_from_file(code_address))
+    return false;
   if (!tokenizer())
     return false;
   if (!create_immediate_representation())

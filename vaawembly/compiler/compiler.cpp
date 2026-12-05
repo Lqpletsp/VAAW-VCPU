@@ -1,18 +1,19 @@
 #include "../globals.hpp"
 #include <assert.h>
 #include <cstdint>
+std::vector<uint8_t> compiled_machine_code;
+static void push_32b_values(uint32_t constant_v) {
+  uint8_t ms_byte, ls_byte, ss_byte, sls_byte;
+  ls_byte = static_cast<uint8_t>(constant_v & 255);
+  sls_byte = static_cast<uint8_t>((constant_v >> 8) & 255);
+  ss_byte = static_cast<uint8_t>((constant_v >> 16) & 255);
+  ms_byte = static_cast<uint8_t>((constant_v >> 24) & 255);
+  compiled_machine_code.push_back(ls_byte);
+  compiled_machine_code.push_back(sls_byte);
+  compiled_machine_code.push_back(ss_byte);
+  compiled_machine_code.push_back(ms_byte);
+}
 static bool handle_single_argument(token_md &token) {
-  auto push_32b_values = [](uint32_t constant_v) {
-    uint8_t ms_byte, ls_byte, ss_byte, sls_byte;
-    ls_byte = static_cast<uint8_t>(constant_v & 255);
-    sls_byte = static_cast<uint8_t>((constant_v >> 8) & 255);
-    ss_byte = static_cast<uint8_t>((constant_v >> 16) & 255);
-    ms_byte = static_cast<uint8_t>((constant_v >> 24) & 255);
-    compiled_machine_code.push_back(ls_byte);
-    compiled_machine_code.push_back(sls_byte);
-    compiled_machine_code.push_back(ss_byte);
-    compiled_machine_code.push_back(ms_byte);
-  };
   // does not take in instructions
   switch (token.main_type) {
   case token_types::instruction:
@@ -62,10 +63,23 @@ static bool handle_single_argument(token_md &token) {
   }
   return true;
 }
+void debug_function() {
+  std::cout << "debug compiled machine code" << std::endl;
+  std::cout << "machine code size: " << compiled_machine_code.size()
+            << std::endl;
+  for (const auto val : compiled_machine_code) {
+    std::cout << (int)val << ' ';
+  }
+  std::cout << std::endl << "debug complete\n";
+}
 bool create_machine_code() {
+  if (immediate_representation.size() == 0) {
+    return true;
+  }
   for (const auto &inst_line : immediate_representation) {
-    if (inst_line.size() == 0)
+    if (inst_line.size() == 0) {
       continue;
+    }
     token_md token = inst_line.front();
     if (inst_line.size() != 3) {
       print_error_details(token.line, token.column,
@@ -84,7 +98,11 @@ bool create_machine_code() {
       token = inst_line.at(i);
       if (!handle_single_argument(token))
         return false;
+      ++i;
     }
   }
+  compiled_machine_code.push_back(00);
+  // 00 indicating end instruction
+  debug_function();
   return true;
 }

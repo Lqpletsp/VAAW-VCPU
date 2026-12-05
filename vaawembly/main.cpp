@@ -1,3 +1,4 @@
+#include "compiler/compiler.hpp"
 #include "lexer/tokenizer.hpp"
 #include <iostream>
 #include <string>
@@ -10,5 +11,10 @@ int main(int argc, char *argv[]) {
   std::string file_address(argv[1]);
   if (!lexer(file_address))
     return 1;
+  std::cout << "lexer complete\n";
+  if (!create_machine_code()) {
+    return 1;
+  }
+  std::cout << "compilation complete\n";
   return 0;
 }
