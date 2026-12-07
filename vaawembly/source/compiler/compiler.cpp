@@ -43,7 +43,7 @@ static bool handle_single_argument(token_md &token) {
   }
   case token_types::address_reg: {
     // must indicate that it is an address inside a register
-    compiled_machine_code.push_back(4);
+    compiled_machine_code.push_back(3);
     uint8_t register_8b = static_cast<uint8_t>(token.sub_type.register_type);
     compiled_machine_code.push_back(register_8b);
     break;

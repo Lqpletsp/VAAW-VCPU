@@ -183,6 +183,7 @@ int_data_pair get_args_for_v_alu() {
   // arg code 0 means address
   // arg code 1 means registers
   // arg code 2 means constant
+  // arg code 3 means address is inside register
   uint8_t ram_operation = 0;
   code_8b = get_8b_uint();
   int_data_pair rtr_val;
@@ -216,6 +217,23 @@ int_data_pair get_args_for_v_alu() {
       return (int_data_pair){};
     break;
   }
+  case 3: {
+    ram_operation = 1;
+    uint8_t reg_index = get_8b_uint();
+    if (c_vm->v_cpu.f_regu[0])
+      return (int_data_pair){};
+    if (reg_index > P_REGS_QUANTITY - 1) {
+      load_reg_for_err(invalid_register);
+      return (int_data_pair){};
+    }
+    uint32_t source_address = c_vm->v_cpu.p_regs[reg_index];
+    if (!verify_memory_address(source_address, data)) {
+      load_reg_for_err(invalid_memory_address);
+      return (int_data_pair){};
+    }
+    rtr_val.arg1 = get_32b_uint_at_address(source_address);
+    break;
+  }
   default:
     load_reg_for_err(invalid_operator_argument);
     break;
@@ -224,7 +242,7 @@ int_data_pair get_args_for_v_alu() {
   code_8b = get_8b_uint();
   switch (code_8b) {
   case 0: {
-    if (!ram_operation) {
+    if (ram_operation) {
       load_reg_for_err(illegal_argument_combination);
       return (int_data_pair){};
     }
@@ -253,6 +271,26 @@ int_data_pair get_args_for_v_alu() {
     rtr_val.arg2 = get_32b_uint();
     if (c_vm->v_cpu.f_regu[0])
       return (int_data_pair){};
+    break;
+  }
+  case 3: {
+    if (ram_operation) {
+      load_reg_for_err(illegal_argument_combination);
+      return (int_data_pair){};
+    }
+    uint8_t reg_index = get_8b_uint();
+    if (c_vm->v_cpu.f_regu[0])
+      return (int_data_pair){};
+    if (reg_index > P_REGS_QUANTITY - 1) {
+      load_reg_for_err(invalid_register);
+      return (int_data_pair){};
+    }
+    uint32_t source_address = c_vm->v_cpu.p_regs[reg_index];
+    if (!verify_memory_address(source_address, data)) {
+      load_reg_for_err(invalid_memory_address);
+      return (int_data_pair){};
+    }
+    rtr_val.arg2 = get_32b_uint_at_address(source_address);
     break;
   }
   default:
@@ -346,6 +384,26 @@ void not_inst() {
       return;
     break;
   }
+  case 3: {
+    if (ram_operation) {
+      load_reg_for_err(illegal_argument_combination);
+      return;
+    }
+    uint8_t reg_index = get_8b_uint();
+    if (c_vm->v_cpu.f_regu[0])
+      return;
+    if (reg_index > P_REGS_QUANTITY - 1) {
+      load_reg_for_err(invalid_register);
+      return;
+    }
+    uint32_t source_address = c_vm->v_cpu.p_regs[reg_index];
+    if (!verify_memory_address(source_address, data)) {
+      load_reg_for_err(invalid_memory_address);
+      return;
+    }
+    arg = get_32b_uint_at_address(source_address);
+    break;
+  }
   default:
     load_reg_for_err(invalid_operator_argument);
     break;
@@ -435,11 +493,11 @@ void cipr_inst() {
   // cipr -> change instruction pointer register
   // cipr <pointer_code> <pointer>
   // currently pointing at <pointer code>
-  // pointer_code 0 means registers
-  // pointer_code 1 means constant value
+  // pointer_code 1 means registers
+  // pointer_code 2 means constant value
   code_8b = get_8b_uint();
   switch (code_8b) {
-  case 0: {
+  case 1: {
     uint8_t reg_index = get_8b_uint();
     uint32_t new_cipr = c_vm->v_cpu.p_regs[reg_index];
     if (c_vm->v_cpu.f_regu[0])
@@ -452,7 +510,7 @@ void cipr_inst() {
     c_vm->v_cpu.ipr = new_cipr;
     break;
   }
-  case 1: {
+  case 2: {
     uint32_t new_cipr = get_32b_uint();
     if (!verify_memory_address(new_cipr, text)) {
       load_reg_for_err(invalid_memory_address);
@@ -470,11 +528,11 @@ void relative_cipr_inst() {
   // cipr -> change instruction pointer register
   // cipr <relative pointer_code> <relative pointer>
   // currently pointing at <pointer code>
-  // pointer_code 0 means registers
-  // pointer_code 1 means constant value
+  // pointer_code 1 means registers
+  // pointer_code 2 means constant value
   code_8b = get_8b_uint();
   switch (code_8b) {
-  case 0: {
+  case 1: {
     uint8_t reg_index = get_8b_uint();
     int32_t change_in_cipr = c_vm->v_cpu.p_regs[reg_index];
     uint32_t new_cipr = c_vm->v_cpu.ipr + change_in_cipr;
@@ -487,7 +545,7 @@ void relative_cipr_inst() {
     c_vm->v_cpu.ipr = new_cipr;
     break;
   }
-  case 1: {
+  case 2: {
     int32_t change_in_cipr = get_32b_uint();
     uint32_t new_cipr = c_vm->v_cpu.ipr + change_in_cipr;
     if (!verify_memory_address(new_cipr, text)) {
@@ -542,6 +600,18 @@ void set_32b_inst() {
     if (c_vm->v_cpu.f_regu[0])
       return;
     break;
+  case 3: {
+    // data in the address inside a register
+    ram_operation = 1;
+    uint8_t src_address_reg = get_8b_uint();
+    if (c_vm->v_cpu.f_regu[0])
+      return;
+    uint32_t address = c_vm->v_cpu.p_regs[src_address_reg];
+    data = get_32b_uint_at_address(address);
+    if (c_vm->v_cpu.f_regu[0])
+      return;
+    break;
+  }
   }
   // pointing at <destination code>
   code_8b = get_8b_uint();
@@ -575,6 +645,27 @@ void set_32b_inst() {
       return;
     }
     c_vm->v_cpu.p_regs[register_index] = data;
+    break;
+  }
+  case 3: {
+    if (ram_operation) {
+      load_reg_for_err(illegal_argument_combination);
+      return;
+    }
+    uint8_t dest_address_reg = get_8b_uint();
+    if (c_vm->v_cpu.f_regu[0])
+      return;
+    uint32_t destination_address = c_vm->v_cpu.p_regs[dest_address_reg];
+    if (!verify_memory_address(destination_address + 3, data)) {
+      load_reg_for_err(segmentation_violation);
+      return;
+    }
+    c_vm->v_ram.container[destination_address] = (uint8_t)(data & 255);
+    c_vm->v_ram.container[++destination_address] = (uint8_t)((data >> 8) & 255);
+    c_vm->v_ram.container[++destination_address] =
+        (uint8_t)((data >> 16) & 255);
+    c_vm->v_ram.container[++destination_address] =
+        (uint8_t)((data >> 24) & 255);
     break;
   }
   default: {
