@@ -9,7 +9,7 @@ void load_reg_for_err(enum shared_idt x) {
   c_vm->v_cpu.f_regu[0] = 1;
   c_vm->v_cpu.f_regu[1] = x;
 }
-void increment_ipr() {
+static void increment_ipr() {
   uint32_t temp_ipr = ++c_vm->v_cpu.ipr;
   if (!verify_memory_address(temp_ipr, text)) {
     load_reg_for_err(ipr_corruption);
@@ -17,12 +17,12 @@ void increment_ipr() {
   }
   c_vm->v_cpu.ipr = temp_ipr;
 }
-uint8_t get_8b_uint() {
+static uint8_t get_8b_uint() {
   uint8_t data = c_vm->v_ram.container[c_vm->v_cpu.ipr];
   increment_ipr();
   return data;
 }
-uint32_t get_32b_uint() {
+static uint32_t get_32b_uint() {
   if (!verify_memory_address(c_vm->v_cpu.ipr + 4, text)) {
     load_reg_for_err(segmentation_violation);
     return 0;
@@ -37,7 +37,7 @@ uint32_t get_32b_uint() {
   increment_ipr();
   return temp_4byte_uint;
 }
-uint16_t get_16b_uint() {
+static uint16_t get_16b_uint() {
   uint16_t temp_16b_uint = (uint16_t)c_vm->v_ram.container[c_vm->v_cpu.ipr];
   increment_ipr();
   if (c_vm->v_cpu.f_regu[0])
@@ -46,7 +46,7 @@ uint16_t get_16b_uint() {
   increment_ipr();
   return temp_16b_uint;
 }
-uint16_t get_16b_uint_at_address(uint32_t address) {
+static uint16_t get_16b_uint_at_address(uint32_t address) {
   if (!verify_memory_address(address + 3, data)) {
     load_reg_for_err(invalid_memory_address);
     return 0;
@@ -56,14 +56,14 @@ uint16_t get_16b_uint_at_address(uint32_t address) {
   const_val |= (uint16_t)c_vm->v_ram.container[address] << 8;
   return const_val;
 }
-uint8_t get_8b_uint_at_address(uint32_t address) {
+static uint8_t get_8b_uint_at_address(uint32_t address) {
   if (!verify_memory_address(address + 3, data)) {
     load_reg_for_err(invalid_memory_address);
     return 0;
   }
   return (uint8_t)(c_vm->v_ram.container[address]);
 }
-uint32_t get_32b_uint_at_address(uint32_t address) {
+static uint32_t get_32b_uint_at_address(uint32_t address) {
   if (!verify_memory_address(address + 3, data)) {
     load_reg_for_err(invalid_memory_address);
     return 0;
@@ -77,7 +77,7 @@ uint32_t get_32b_uint_at_address(uint32_t address) {
   const_val |= (uint32_t)c_vm->v_ram.container[address] << 24;
   return const_val;
 }
-void v_alu(const uint32_t arg1, const uint32_t arg2, const uint8_t opr) {
+static void v_alu(const uint32_t arg1, const uint32_t arg2, const uint8_t opr) {
   int32_t arg1_s = (int32_t)arg1;
   int32_t arg2_s = (int32_t)arg2;
   // 0->unsigned addition, 1->signed addition, 2->unsigned subtraction,
@@ -179,7 +179,7 @@ typedef struct {
   uint32_t arg1, arg2;
 } int_data_pair;
 
-int_data_pair get_args_for_v_alu() {
+static int_data_pair get_args_for_v_alu() {
   // arg code 0 means address
   // arg code 1 means registers
   // arg code 2 means constant
@@ -304,51 +304,51 @@ int_data_pair get_args_for_v_alu() {
 // 3->signed subtraction, 4->signed multiplication, 5->unsigned multiplication
 // 6->signed division, 7->unsigned division, 8->bitwise AND, 9->bitwise OR,
 // 10->bitwise xor, 11->not
-void add_u_inst() {
+static void add_u_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 0);
 }
-void add_s_inst() {
+static void add_s_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 1);
 }
-void min_u_inst() {
+static void min_u_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 2);
 }
-void min_s_inst() {
+static void min_s_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 3);
 }
-void mlt_u_inst() {
+static void mlt_u_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 4);
 }
-void mlt_s_inst() {
+static void mlt_s_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 5);
 }
-void div_u_inst() {
+static void div_u_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 6);
 }
-void div_s_inst() {
+static void div_s_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 7);
 }
-void and_inst() {
+static void and_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 8);
 }
-void or_inst() {
+static void or_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 9);
 }
-void xor_inst() {
+static void xor_inst() {
   int_data_pair args_u = get_args_for_v_alu();
   v_alu(args_u.arg1, args_u.arg2, 10);
 }
-void not_inst() {
+uint32_t handle_single_arg_instructions() {
   // arg code 0 means address
   // arg code 1 means registers
   // arg code 2 means constant
@@ -359,21 +359,21 @@ void not_inst() {
   case 0: {
     uint32_t source_address = get_32b_uint();
     if (c_vm->v_cpu.f_regu[0])
-      return;
+      return 0;
     if (!verify_memory_address(source_address, data)) {
       load_reg_for_err(segmentation_violation);
-      return;
+      return 0;
     }
     arg = get_32b_uint();
     if (c_vm->v_cpu.f_regu[0])
-      return;
+      return 0;
     break;
   }
   case 1: {
     uint8_t register_index = get_8b_uint();
     if (register_index > P_REGS_QUANTITY - 1) {
       load_reg_for_err(invalid_register);
-      return;
+      return 0;
     }
     arg = c_vm->v_cpu.p_regs[register_index];
     break;
@@ -381,25 +381,25 @@ void not_inst() {
   case 2: {
     arg = get_32b_uint();
     if (c_vm->v_cpu.f_regu[0])
-      return;
+      return 0;
     break;
   }
   case 3: {
     if (ram_operation) {
       load_reg_for_err(illegal_argument_combination);
-      return;
+      return 0;
     }
     uint8_t reg_index = get_8b_uint();
     if (c_vm->v_cpu.f_regu[0])
-      return;
+      return 0;
     if (reg_index > P_REGS_QUANTITY - 1) {
       load_reg_for_err(invalid_register);
-      return;
+      return 0;
     }
     uint32_t source_address = c_vm->v_cpu.p_regs[reg_index];
     if (!verify_memory_address(source_address, data)) {
       load_reg_for_err(invalid_memory_address);
-      return;
+      return 0;
     }
     arg = get_32b_uint_at_address(source_address);
     break;
@@ -408,9 +408,29 @@ void not_inst() {
     load_reg_for_err(invalid_operator_argument);
     break;
   }
+  return arg;
+}
+static void not_inst() {
+  uint32_t arg = handle_single_arg_instructions();
+  if (!c_vm->v_cpu.f_regu[0])
+    return;
   v_alu(arg, 0, 11);
 }
-uint32_t pop_and_get_data_in_stack() {
+static void inc_inst() {
+  uint32_t arg = handle_single_arg_instructions();
+  if (!c_vm->v_cpu.f_regu[0])
+    return;
+  // unsigned addition
+  v_alu(arg, 1, 0);
+}
+static void dec_inst() {
+  uint32_t arg = handle_single_arg_instructions();
+  if (!c_vm->v_cpu.f_regu[0])
+    return;
+  // unsigned subtraction
+  v_alu(arg, 1, 2);
+}
+static uint32_t pop_and_get_data_in_stack() {
   uint32_t stack_ptr = c_vm->v_cpu.stack_pointer_register;
   if (!verify_memory_address(stack_ptr - 4, stack)) {
     load_reg_for_err(segmentation_violation);
@@ -436,11 +456,11 @@ uint32_t pop_and_get_data_in_stack() {
   c_vm->v_cpu.stack_pointer_register = stack_ptr;
   return data_32b;
 }
-void end_inst() {
+static void end_inst() {
   terminate_current_process();
   change_current_process();
 }
-void push_data_in_stack(uint32_t data) {
+static void push_data_in_stack(uint32_t data) {
   if (!verify_memory_address(c_vm->v_cpu.stack_pointer_register, stack)) {
     load_reg_for_err(segmentation_violation);
     return;
@@ -463,10 +483,7 @@ void push_data_in_stack(uint32_t data) {
   ++stack_ptr;
   c_vm->v_cpu.stack_pointer_register = stack_ptr;
 }
-void handle_argc_arg() {
-  // handles <arg code> <arg>
-}
-void ret_inst() {
+static void ret_inst() {
   // ret command pops 32 bits from the stack
   uint32_t new_ipr = pop_and_get_data_in_stack();
   if (c_vm->v_cpu.f_regu[0])
@@ -477,7 +494,7 @@ void ret_inst() {
   }
   c_vm->v_cpu.ipr = new_ipr - 1;
 }
-void call_inst() {
+static void call_inst() {
   // call +|- <constant>
   // call command pushes 32 bits to the stack
   int32_t change_in_ipr = get_32b_uint();
@@ -489,7 +506,7 @@ void call_inst() {
   }
   c_vm->v_cpu.ipr += (--change_in_ipr);
 }
-void cipr_inst() {
+static void cipr_inst() {
   // cipr -> change instruction pointer register
   // cipr <pointer_code> <pointer>
   // currently pointing at <pointer code>
@@ -524,7 +541,7 @@ void cipr_inst() {
     c_vm->v_cpu.f_regu[1] = invalid_cipr_code;
   }
 }
-void relative_cipr_inst() {
+static void relative_cipr_inst() {
   // cipr -> change instruction pointer register
   // cipr <relative pointer_code> <relative pointer>
   // currently pointing at <pointer code>
@@ -560,8 +577,7 @@ void relative_cipr_inst() {
     return;
   }
 }
-
-void set_32b_inst() {
+static void set_32b_inst() {
   // set_32b <source code> <source> <desitnation code> <destination>
   // currently pointing at <source code>
   // source code 0 is address
@@ -674,11 +690,15 @@ void set_32b_inst() {
   }
   }
 }
-static void (*isa_methods[16])(void) = {
-    end_inst,   set_32b_inst, cipr_inst,  relative_cipr_inst,
-    add_s_inst, add_u_inst,   min_s_inst, min_u_inst,
-    mlt_s_inst, mlt_u_inst,   div_s_inst, div_u_inst,
-    and_inst,   or_inst,      xor_inst,   not_inst};
+
+void shutdown_inst() { c_vm->v_cpu.f_regu[0] = 2; }
+
+static void (*isa_methods[19])(void) = {
+    end_inst,   set_32b_inst, cipr_inst,    relative_cipr_inst,
+    add_s_inst, add_u_inst,   min_s_inst,   min_u_inst,
+    mlt_s_inst, mlt_u_inst,   div_s_inst,   div_u_inst,
+    and_inst,   or_inst,      xor_inst,     not_inst,
+    inc_inst,   dec_inst,     shutdown_inst};
 static uint8_t isa_size = sizeof(isa_methods) / sizeof(isa_methods[0]);
 
 void sys_loop() {
@@ -698,6 +718,9 @@ void sys_loop() {
         c_vm->v_cpu.f_regu[2] = 1;
       }
     }
+    if (c_vm->v_cpu.f_regu[0] == 1)
+      // shutdown
+      return;
     if (c_vm->v_cpu.f_regu[0] && !c_vm->v_cpu.f_regu[2]) {
       printf("ipr when error: %u\n", c_vm->v_cpu.ipr);
       printf("error id: %d\n", c_vm->v_cpu.f_regu[1]);

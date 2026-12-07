@@ -44,6 +44,9 @@ enum isa : uint8_t {
   logic_or,
   logic_xor,
   logic_not,
+  inc,
+  dec,
+  shutdown
 };
 
 void load_reg_for_err(enum shared_idt x);
